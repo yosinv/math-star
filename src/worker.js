@@ -117,7 +117,15 @@ async function getOwnedChild(c, childId) {
   ).bind(String(childId || ''), family.id).first();
 }
 
-const avatarOf = (key) => (typeof key === 'string' && key.startsWith('emoji:') ? key.slice(6) : null);
+// English Star also stores character pictures as "char:<id>" (kid-pic.js there). Math Star shows
+// the matching emoji so the child is still recognisable instead of falling back to a generic face.
+const CHAR_EMOJI = { boy: '👦', girl: '👧', friend: '🧑‍🤝‍🧑', baby: '👶', lion: '🦁', fox: '🦊', unicorn: '🦄', 'ice-dragon': '🐲', owl: '🦉', turtle: '🐢', butterfly: '🦋' };
+const avatarOf = (key) => {
+  if (typeof key !== 'string') return null;
+  if (key.startsWith('emoji:')) return key.slice(6);
+  if (key.startsWith('char:')) return CHAR_EMOJI[key.slice(5)] || null;
+  return null;
+};
 const cleanName = (v) => String(v || '').trim().slice(0, 40);
 const cleanGender = (v) => (v === 'm' || v === 'f' ? v : null);
 const cleanGrade = (v) => (MATH_GRADES.has(String(v)) ? String(v) : null);
