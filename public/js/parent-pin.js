@@ -73,13 +73,24 @@
     return { ...(options || {}), headers };
   }
 
+  // Several requests can be refused at the same moment (e.g. moving several device profiles into the account).
+  // They all wait on ONE keypad and retry together once it is unlocked.
+  let pending = null;
+  function ensureUnlocked(rawFetch) {
+    if (read()) return Promise.resolve(true);
+    if (!pending) pending = askAndUnlock(rawFetch).finally(() => { pending = null; });
+    return pending;
+  }
+
   async function request(rawFetch, url, options) {
-    let res = await rawFetch(url, withToken(options));
+    const sent = read();
+    const res = await rawFetch(url, withToken(options));
     if (res.status !== 403) return res;
     const data = await res.clone().json().catch(() => ({}));
     if (data.error !== 'parent_pin_required') return res;
-    clear();
-    if (!(await askAndUnlock(rawFetch))) return res;
+    // Forget the token only if it is the one that was refused (it expired), not a newer one.
+    if (sent && read() === sent) clear();
+    if (!(await ensureUnlocked(rawFetch))) return res;
     return rawFetch(url, withToken(options));
   }
 
@@ -97,5 +108,5 @@
     if (token) await rawFetch('/api/parent-pin/lock', { method: 'POST', headers: { 'X-Parent-Unlock': token } }).catch(() => {});
   }
 
-  window.ParentPin = { request, setPin, lock, keypad, unlock: askAndUnlock, isUnlockedLocally: () => Boolean(read()) };
+  window.ParentPin = { request, setPin, lock, keypad, unlock: ensureUnlocked, isUnlockedLocally: () => Boolean(read()) };
 })();

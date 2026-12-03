@@ -182,7 +182,8 @@ function picker() {
           </button>`; }).join('')}
         <button class="kid add" data-add><div class="big">➕</div><div class="name">${cloud ? 'ילד/ה במשפחה' : 'פרופיל חדש'}</div><div class="meta">${cloud ? 'להורים' : 'ילד או ילדה'}</div></button>
       </div>
-    </section>`;
+    </section>
+    <p class="note" style="text-align:center"><a href="privacy.html">🔒 פרטיות ובטיחות</a></p>`;
   wireAccountBar();
   $$('.kid[data-id]').forEach((b) => b.onclick = () => openChild(b.dataset.id));
   $('[data-add]').onclick = () => form();
